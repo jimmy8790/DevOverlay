@@ -46,4 +46,18 @@ public sealed class GeminiUsageTests
         await failing.CollectAsync(CancellationToken.None);
         Assert.Equal(GeminiUsageState.QueryFailed, failing.State);
     }
+
+    [Fact]
+    public async Task EnablingAtRuntimePublishesWithoutWaitingForTheNextPoll()
+    {
+        var disabled = OverlaySettings.CreateForCurrentFeatures(false, false, false, false, DeviceSelection.Auto, DeviceSelection.Auto, DeviceSelection.SystemDrive);
+        var provider = new GeminiUsageMetricProvider(disabled, new FakeClient([new GeminiQuotaBucket("5h", 0.92)]));
+        var published = new TaskCompletionSource<IReadOnlyCollection<MetricSnapshot>>();
+        provider.MetricsUpdated += metrics => published.TrySetResult(metrics);
+
+        provider.Configure(Enabled());
+
+        var metrics = await published.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(92, metrics.Single(m => m.Id == MetricId.GeminiPrimaryRateLimit).Value);
+    }
 }

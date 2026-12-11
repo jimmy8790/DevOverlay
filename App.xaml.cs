@@ -206,6 +206,10 @@ public partial class App : System.Windows.Application
         {
             if (ReferenceEquals(_claudeUsageProvider, claudeProvider)) _settingsViewModel?.UpdateClaudeStatus(state, detail);
         });
+        geminiProvider.MetricsUpdated += metrics => Dispatcher.BeginInvoke(() =>
+        {
+            if (ReferenceEquals(_geminiUsageProvider, geminiProvider)) _overlayViewModel?.ApplyMetrics(metrics);
+        });
         geminiProvider.StateChanged += (state, detail) => Dispatcher.BeginInvoke(() =>
         {
             if (ReferenceEquals(_geminiUsageProvider, geminiProvider)) _settingsViewModel?.UpdateGeminiStatus(state, detail);

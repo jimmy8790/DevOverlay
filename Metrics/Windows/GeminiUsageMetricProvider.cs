@@ -12,6 +12,7 @@ public sealed class GeminiUsageMetricProvider : IMetricProvider
     private readonly IGeminiQuotaClient _client;
     private readonly SemaphoreSlim _queryGate = new(1, 1);
     private bool _enabled;
+    private readonly bool _constructed;
     private IReadOnlyList<GeminiQuotaBucket>? _cached;
     private DateTimeOffset _cachedAt;
 
@@ -20,6 +21,7 @@ public sealed class GeminiUsageMetricProvider : IMetricProvider
     {
         _client = client ?? new GeminiQuotaClient();
         Configure(settings);
+        _constructed = true;
     }
 
     public string Name => "Gemini (Antigravity) usage";
@@ -28,11 +30,15 @@ public sealed class GeminiUsageMetricProvider : IMetricProvider
     public GeminiUsageState State { get; private set; }
     public string Detail { get; private set; } = "Gemini usage is disabled.";
     public event Action<GeminiUsageState, string>? StateChanged;
+    /// <summary>Raised outside the polling loop (settings toggled on, Recheck) so the HUD does not wait for the next 5-minute tick.</summary>
+    public event Action<IReadOnlyCollection<MetricSnapshot>>? MetricsUpdated;
 
     public void Configure(OverlaySettings settings)
     {
+        var wasEnabled = _enabled;
         _enabled = settings.EnabledGroups.Contains(MetricCategory.AiUsage) && settings.EnabledMetrics.Contains(MetricId.GeminiPrimaryRateLimit);
         if (!_enabled) SetState(GeminiUsageState.Disabled, "Gemini usage is disabled.");
+        else if (_constructed && !wasEnabled) _ = RecheckAsync();
     }
 
     public async Task RecheckAsync(CancellationToken cancellationToken = default)
@@ -58,6 +64,7 @@ public sealed class GeminiUsageMetricProvider : IMetricProvider
                     ? "`agy usage` output could not be parsed." : "`agy usage` failed. Run `agy` once and sign in, then Recheck.");
         }
         finally { _queryGate.Release(); }
+        MetricsUpdated?.Invoke(BuildMetricSnapshots(UsableCache(DateTimeOffset.UtcNow), DateTimeOffset.UtcNow));
     }
 
     public async Task<IReadOnlyCollection<MetricSnapshot>> CollectAsync(CancellationToken cancellationToken)

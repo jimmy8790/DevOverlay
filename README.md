@@ -1,6 +1,6 @@
 # DevOverlay
 
-Windows용 시스템·개발 지표 오버레이입니다. 한 줄짜리 HUD에 CPU, GPU, 저장장치, 네트워크, FPS, 프레임 타임, 지연 시간, Codex/Claude 사용량, 무선 주변기기 배터리를 그룹별로 표시합니다.
+Windows용 시스템·개발 지표 오버레이입니다. 한 줄짜리 HUD에 CPU, GPU, 저장장치, 네트워크, FPS, 프레임 타임, 지연 시간, Codex/Claude/Gemini 사용량, 무선 주변기기 배터리를 그룹별로 표시합니다.
 
 현재 버전: **v0.2.1** (Windows 10/11 x64)
 
@@ -11,7 +11,7 @@ Windows용 시스템·개발 지표 오버레이입니다. 한 줄짜리 HUD에 
 - NVIDIA GPU 사용률·온도·전력·VRAM(NVIDIA 드라이버의 NVML 사용)
 - 디스크 읽기/쓰기, 네트워크 업로드/다운로드 및 오늘 사용량(장치 선택 가능)
 - FPS, 1% Low(표시 간격 기준, 최근 3초 창의 가장 느린 1% 평균), 프레임 타임, Render Present Latency(Intel PresentMon 서비스 필요)
-- Codex 계정 한도, Claude 사용량(각 CLI가 설치되어 있어야 함)
+- Codex 계정 한도, Claude 사용량, Gemini(Antigravity) 사용량(각 CLI가 설치되어 있어야 함)
 - 무선 주변기기 배터리(마우스, 키보드, 헤드셋 등): Windows·Bluetooth·HID 표준 경로와 검증된 제조사 경로 중 숫자를 제공하는 기기만 표시
 - Settings 상단 About: 실행 중인 버전, GitHub 저장소·Releases 링크, 새 안정 버전 알림
 - Settings 상단 General: *Start DevOverlay with Windows*(Windows 로그인 시 자동 시작, 선택 사항)
@@ -30,7 +30,7 @@ Windows용 시스템·개발 지표 오버레이입니다. 한 줄짜리 HUD에 
 | --- | --- | --- |
 | FPS / 1% Low / Frame Time / Latency | Intel PresentMon 서비스 **v2.6.0** | Settings의 *Get PresentMon installer*가 공식 릴리스 페이지를 엽니다. 직접 설치해야 합니다. 설치되어 있지 않으면 해당 값은 N/A로 표시됩니다. |
 | CPU 패키지 온도·전력 | DevOverlay Sensor Service + PawnIO | Settings > CPU의 *Install Sensor Service*(UAC 승인 필요). PawnIO는 같은 화면에서 명시적으로 요청할 때만 다운로드하며(SHA-256 검증 후) UAC 승인으로 설치합니다. 시작 시 자동 설치하지 않습니다. |
-| Codex / Claude 사용량 | `codex` / `claude` CLI 설치와 로그인 | Settings의 AI Usage 안내를 따르세요. Claude 상태줄 연동은 `%USERPROFILE%\.claude\settings.json`을 수정하며, 기존 사용자 정의 statusLine은 덮어쓰지 않습니다. |
+| Codex / Claude / Gemini 사용량 | `codex` / `claude` / `agy`(Antigravity) CLI 설치와 로그인. Gemini는 `agy usage --json`으로 5시간·주간 남은 한도를 읽으며, PATH의 `agy` 또는 T3 Code가 내장한 `agy`를 자동으로 찾습니다. | Settings의 AI Usage 안내를 따르세요. Claude 상태줄 연동은 `%USERPROFILE%\.claude\settings.json`을 수정하며, 기존 사용자 정의 statusLine은 덮어쓰지 않습니다. |
 
 ## Windows 시작 시 자동 실행
 

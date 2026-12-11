@@ -23,6 +23,7 @@ public partial class App : System.Windows.Application
     private FpsMetricProvider? _fpsProvider;
     private CodexRateLimitMetricProvider? _codexRateLimitProvider;
     private ClaudeUsageMetricProvider? _claudeUsageProvider;
+    private GeminiUsageMetricProvider? _geminiUsageProvider;
     private OverlayViewModel? _overlayViewModel;
     private OverlayWindow? _overlayWindow;
     private SettingsWindow? _settingsWindow;
@@ -146,7 +147,8 @@ public partial class App : System.Windows.Application
     }
 
     internal static IMetricProvider[] CreateRuntimeProviders(OverlaySettings settings, ICpuPackageSensorSource? cpuSensorSource = null,
-        CodexRateLimitMetricProvider? codexRateLimitProvider = null, ClaudeUsageMetricProvider? claudeUsageProvider = null) =>
+        CodexRateLimitMetricProvider? codexRateLimitProvider = null, ClaudeUsageMetricProvider? claudeUsageProvider = null,
+        GeminiUsageMetricProvider? geminiUsageProvider = null) =>
     [
         new CpuUtilizationMetricProvider(),
         new CpuPackageSensorMetricProvider(cpuSensorSource),
@@ -156,7 +158,8 @@ public partial class App : System.Windows.Application
         new NetworkTodayMetricProvider(settings.NetworkDeviceSelection),
         new SystemBatteryMetricProvider(),
         codexRateLimitProvider ?? new CodexRateLimitMetricProvider(settings),
-        claudeUsageProvider ?? new ClaudeUsageMetricProvider(settings)
+        claudeUsageProvider ?? new ClaudeUsageMetricProvider(settings),
+        geminiUsageProvider ?? new GeminiUsageMetricProvider(settings)
     ];
 
     internal static string InitializeOverlay(OverlayWindow window, GlobalHotkeyService hotkeys, OverlaySettings settings)
@@ -170,7 +173,8 @@ public partial class App : System.Windows.Application
     {
         var codexProvider = new CodexRateLimitMetricProvider(settings);
         var claudeProvider = new ClaudeUsageMetricProvider(settings);
-        var service = new MetricUpdateService(CreateRuntimeProviders(settings, _sensorServiceClient, codexProvider, claudeProvider), TimeSpan.FromMilliseconds(settings.RefreshIntervalMs));
+        var geminiProvider = new GeminiUsageMetricProvider(settings);
+        var service = new MetricUpdateService(CreateRuntimeProviders(settings, _sensorServiceClient, codexProvider, claudeProvider, geminiProvider), TimeSpan.FromMilliseconds(settings.RefreshIntervalMs));
         service.MetricsUpdated += metrics => Dispatcher.BeginInvoke(() =>
         {
             if (!ReferenceEquals(_metricUpdateService, service)) return;
@@ -202,9 +206,14 @@ public partial class App : System.Windows.Application
         {
             if (ReferenceEquals(_claudeUsageProvider, claudeProvider)) _settingsViewModel?.UpdateClaudeStatus(state, detail);
         });
+        geminiProvider.StateChanged += (state, detail) => Dispatcher.BeginInvoke(() =>
+        {
+            if (ReferenceEquals(_geminiUsageProvider, geminiProvider)) _settingsViewModel?.UpdateGeminiStatus(state, detail);
+        });
         _metricUpdateService = service;
         _codexRateLimitProvider = codexProvider;
         _claudeUsageProvider = claudeProvider;
+        _geminiUsageProvider = geminiProvider;
         _providerSettings = settings;
         service.Start();
     }
@@ -245,6 +254,7 @@ public partial class App : System.Windows.Application
         viewModel.PresentMonInstallRequested += InstallPresentMon;
         viewModel.CodexRecheckRequested += () => _ = RecheckCodexAsync(viewModel);
         viewModel.ClaudeRecheckRequested += () => _ = RecheckClaudeAsync(viewModel);
+        viewModel.GeminiRecheckRequested += () => _ = RecheckGeminiAsync(viewModel);
         viewModel.LinkOpenRequested += OpenAllowedLink;
         viewModel.UpdateStartupState(_startupRegistration.Inspect());
         viewModel.StartWithWindowsChangeRequested += enable =>
@@ -274,6 +284,7 @@ public partial class App : System.Windows.Application
         viewModel.UpdateHotkey(_settings.Hotkey, _hotkeyStatusText);
         viewModel.UpdateCodexStatus(_codexRateLimitProvider?.State ?? CodexRateLimitState.Disabled, _codexRateLimitProvider?.Detail);
         viewModel.UpdateClaudeStatus(_claudeUsageProvider?.State ?? ClaudeUsageState.Disabled, _claudeUsageProvider?.Detail);
+        viewModel.UpdateGeminiStatus(_geminiUsageProvider?.State ?? GeminiUsageState.Disabled, _geminiUsageProvider?.Detail);
         var window = new SettingsWindow(viewModel);
         window.Closed += (_, _) =>
         {
@@ -346,6 +357,22 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private async Task RecheckGeminiAsync(SettingsViewModel viewModel)
+    {
+        var provider = _geminiUsageProvider;
+        if (provider is null) return;
+        try
+        {
+            await provider.RecheckAsync();
+            viewModel.UpdateGeminiStatus(provider.State, provider.Detail);
+        }
+        catch (Exception exception)
+        {
+            RuntimeDiagnostics.Write($"[Gemini] Explicit recheck failed Type={exception.GetType().Name}");
+            viewModel.UpdateGeminiStatus(GeminiUsageState.QueryFailed, "Gemini quota refresh failed.");
+        }
+    }
+
     private async Task PopulateDeviceChoicesAsync(SettingsViewModel viewModel)
     {
         var providers = _metricUpdateService?.Providers ?? [];
@@ -400,6 +427,7 @@ public partial class App : System.Windows.Application
         if (_codexRateLimitProvider is not null)
             await _codexRateLimitProvider.ConfigureAsync(settings);
         _claudeUsageProvider?.Configure(settings);
+        _geminiUsageProvider?.Configure(settings);
         if (previousSettings.RefreshIntervalMs != settings.RefreshIntervalMs)
         {
             var interval = TimeSpan.FromMilliseconds(settings.RefreshIntervalMs);

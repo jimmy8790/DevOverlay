@@ -29,5 +29,7 @@ public enum MetricId
     PeripheralBattery,
     BatteryCharge,
     BatteryPower,
-    BatteryRemaining
+    BatteryRemaining,
+    GeminiPrimaryRateLimit,
+    GeminiSecondaryRateLimit
 }

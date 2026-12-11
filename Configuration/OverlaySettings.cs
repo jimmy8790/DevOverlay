@@ -98,7 +98,8 @@ public sealed record OverlaySettings
         bool aiUsageEnabled = false,
         bool codexAccountLimitsEnabled = false,
         bool claudeUsageEnabled = false,
-        bool batteryEnabled = true) => new()
+        bool batteryEnabled = true,
+        bool geminiUsageEnabled = false) => new()
     {
         IsVisible = isVisible,
         GpuDeviceSelection = gpuDeviceSelection,
@@ -124,7 +125,8 @@ public sealed record OverlaySettings
             frameTimeEnabled,
             renderLatencyEnabled,
             codexAccountLimitsEnabled,
-            claudeUsageEnabled)
+            claudeUsageEnabled,
+            geminiUsageEnabled)
     };
 
     private static IReadOnlySet<MetricCategory> CreateEnabledGroups(
@@ -167,7 +169,8 @@ public sealed record OverlaySettings
         bool frameTimeEnabled,
         bool renderLatencyEnabled,
         bool codexAccountLimitsEnabled,
-        bool claudeUsageEnabled)
+        bool claudeUsageEnabled,
+        bool geminiUsageEnabled)
     {
         var metrics = new HashSet<MetricId> { MetricId.BatteryCharge, MetricId.BatteryPower, MetricId.BatteryRemaining };
         if (cpuUsageEnabled) metrics.Add(MetricId.CpuUtilization);
@@ -195,6 +198,11 @@ public sealed record OverlaySettings
         {
             metrics.Add(MetricId.ClaudePrimaryRateLimit);
             metrics.Add(MetricId.ClaudeSecondaryRateLimit);
+        }
+        if (geminiUsageEnabled)
+        {
+            metrics.Add(MetricId.GeminiPrimaryRateLimit);
+            metrics.Add(MetricId.GeminiSecondaryRateLimit);
         }
         return metrics;
     }

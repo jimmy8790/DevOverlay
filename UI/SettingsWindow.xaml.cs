@@ -168,6 +168,9 @@ public partial class SettingsWindow : Window
     private void OnRecheckClaudeClick(object sender, RoutedEventArgs e) =>
         ((SettingsViewModel)DataContext).RequestClaudeRecheck();
 
+    private void OnRecheckGeminiClick(object sender, RoutedEventArgs e) =>
+        ((SettingsViewModel)DataContext).RequestGeminiRecheck();
+
     private void OnBrowseFpsTargetClick(object sender, RoutedEventArgs e)
     {
         var picker = new Microsoft.Win32.OpenFileDialog

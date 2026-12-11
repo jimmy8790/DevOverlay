@@ -17,7 +17,7 @@ internal static class MetricTextFormatter
     }
 
     public static string GetPrefix(MetricSnapshot metric) => metric.Id is MetricId.CodexPrimaryRateLimit or MetricId.CodexSecondaryRateLimit or
-        MetricId.ClaudePrimaryRateLimit or MetricId.ClaudeSecondaryRateLimit or MetricId.PeripheralBattery or MetricId.BatteryRemaining
+        MetricId.ClaudePrimaryRateLimit or MetricId.ClaudeSecondaryRateLimit or MetricId.GeminiPrimaryRateLimit or MetricId.GeminiSecondaryRateLimit or MetricId.PeripheralBattery or MetricId.BatteryRemaining
         ? metric.DisplayName
         : GetPrefix(metric.Id);
 

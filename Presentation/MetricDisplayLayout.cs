@@ -100,6 +100,8 @@ internal static class MetricDisplayLayout
         MetricId.CodexSecondaryRateLimit => "100%",
         MetricId.ClaudePrimaryRateLimit => "100%",
         MetricId.ClaudeSecondaryRateLimit => "100%",
+        MetricId.GeminiPrimaryRateLimit => "100%",
+        MetricId.GeminiSecondaryRateLimit => "100%",
         MetricId.PeripheralBattery => "100%",
         MetricId.BatteryCharge => "100%",
         MetricId.BatteryPower => "-999.9W",

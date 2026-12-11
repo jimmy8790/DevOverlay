@@ -38,6 +38,9 @@ public sealed class SettingsViewModel : ObservableObject
     private bool _renderLatencyEnabled;
     private bool _codexAccountLimitsEnabled;
     private bool _claudeUsageEnabled;
+    private bool _geminiUsageEnabled;
+    private string _geminiStatusText = "Gemini: Disabled";
+    private string _geminiSetupHelpText = "Gemini quota is read from Antigravity's local `agy usage` command (T3 Code's bundled agy is detected automatically). Enable Gemini Usage; no other setup is needed.";
     private string _codexStatusText = "Codex: Disabled";
     private string _codexSetupHelpText = "Codex CLI is optional. Enable Codex Account Limits when you want DevOverlay to read account limits.";
     private string _claudeStatusText = "Claude: Disabled";
@@ -124,6 +127,7 @@ public sealed class SettingsViewModel : ObservableObject
         _renderLatencyEnabled = settings.EnabledMetrics.Contains(MetricId.Latency);
         _codexAccountLimitsEnabled = settings.EnabledMetrics.Contains(MetricId.CodexPrimaryRateLimit);
         _claudeUsageEnabled = settings.EnabledMetrics.Contains(MetricId.ClaudePrimaryRateLimit);
+        _geminiUsageEnabled = settings.EnabledMetrics.Contains(MetricId.GeminiPrimaryRateLimit);
         _gpuDeviceId = ToDeviceId(settings.GpuDeviceSelection);
         _networkDeviceId = ToDeviceId(settings.NetworkDeviceSelection);
         _storageDeviceId = ToDeviceId(settings.StorageDeviceSelection);
@@ -146,6 +150,7 @@ public sealed class SettingsViewModel : ObservableObject
     public event Action? PresentMonInstallRequested;
     public event Action? CodexRecheckRequested;
     public event Action? ClaudeRecheckRequested;
+    public event Action? GeminiRecheckRequested;
     internal event Action<SensorServiceAction>? SensorServiceActionRequested;
     internal event Action<OverlayHotkey>? HotkeyChangeRequested;
     internal event Action<bool>? HotkeyCaptureChanged;
@@ -321,6 +326,9 @@ public sealed class SettingsViewModel : ObservableObject
     public bool ClaudeUsageEnabled { get => _claudeUsageEnabled; set => SetAndNotify(ref _claudeUsageEnabled, value); }
     public string CodexStatusText { get => _codexStatusText; private set => SetStatusProperty(ref _codexStatusText, value); }
     public string CodexSetupHelpText { get => _codexSetupHelpText; private set => SetStatusProperty(ref _codexSetupHelpText, value); }
+    public bool GeminiUsageEnabled { get => _geminiUsageEnabled; set => SetAndNotify(ref _geminiUsageEnabled, value); }
+    public string GeminiStatusText { get => _geminiStatusText; private set => SetStatusProperty(ref _geminiStatusText, value); }
+    public string GeminiSetupHelpText { get => _geminiSetupHelpText; private set => SetStatusProperty(ref _geminiSetupHelpText, value); }
     public string ClaudeStatusText { get => _claudeStatusText; private set => SetStatusProperty(ref _claudeStatusText, value); }
     public string ClaudeSetupHelpText { get => _claudeSetupHelpText; private set => SetStatusProperty(ref _claudeSetupHelpText, value); }
     /// <summary>Exact persisted value. Slider interaction is rounded to its 50 ms step; direct text input is not.</summary>
@@ -406,6 +414,7 @@ public sealed class SettingsViewModel : ObservableObject
     public void RequestPresentMonInstall() => PresentMonInstallRequested?.Invoke();
     public void RequestCodexRecheck() => CodexRecheckRequested?.Invoke();
     public void RequestClaudeRecheck() => ClaudeRecheckRequested?.Invoke();
+    public void RequestGeminiRecheck() => GeminiRecheckRequested?.Invoke();
     internal void RequestSensorServiceAction(SensorServiceAction action) => SensorServiceActionRequested?.Invoke(action);
     internal void RequestHotkeyChange(OverlayHotkey hotkey) => HotkeyChangeRequested?.Invoke(hotkey);
     internal void SetHotkeyCaptureActive(bool active) => HotkeyCaptureChanged?.Invoke(active);
@@ -461,6 +470,22 @@ public sealed class SettingsViewModel : ObservableObject
             : string.IsNullOrWhiteSpace(detail)
                 ? "Account quota is read from Claude Code's local /usage command. HUD percentages show remaining quota."
                 : detail;
+    }
+
+    internal void UpdateGeminiStatus(GeminiUsageState state, string? detail = null)
+    {
+        GeminiStatusText = state switch
+        {
+            GeminiUsageState.Disabled => "Gemini: Disabled",
+            GeminiUsageState.CliNotFound => "Gemini: Antigravity CLI (agy) not found",
+            GeminiUsageState.Querying => "Gemini: Refreshing quota",
+            GeminiUsageState.Fresh => "Gemini: Quota refreshed",
+            GeminiUsageState.Cached => "Gemini: Showing cached quota",
+            _ => "Gemini: Quota unavailable"
+        };
+        GeminiSetupHelpText = string.IsNullOrWhiteSpace(detail)
+            ? "HUD percentages show remaining quota for Gemini models: GM 5H = five-hour limit, 7D = weekly limit."
+            : detail;
     }
 
     internal void UpdateSensorServiceStatus(SensorServiceStatus status)
@@ -803,7 +828,8 @@ public sealed class SettingsViewModel : ObservableObject
         AiUsageEnabled,
         CodexAccountLimitsEnabled,
         ClaudeUsageEnabled,
-        BatteryEnabled);
+        BatteryEnabled,
+        GeminiUsageEnabled);
         _baseSettings = _baseSettings with
         {
             EnabledGroups = featureSettings.EnabledGroups,

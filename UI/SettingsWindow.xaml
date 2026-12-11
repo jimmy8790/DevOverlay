@@ -132,6 +132,14 @@
               <TextBlock Text="HUD: Percentages are remaining quota. 0% = exhausted. N/A = unavailable." TextWrapping="Wrap" Margin="0,6,0,0" />
             </StackPanel>
           </Expander>
+          <Separator Margin="0,8,0,6" />
+          <CheckBox x:Name="GeminiUsageCheckBox" Content="Gemini Usage" IsChecked="{Binding GeminiUsageEnabled, Mode=TwoWay}"
+                    Margin="0,0,0,4" />
+          <TextBlock x:Name="GeminiStatusTextBlock" Text="{Binding GeminiStatusText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,6">
+            <Button x:Name="RecheckGeminiButton" Content="Recheck Gemini" Width="120" Click="OnRecheckGeminiClick" />
+          </StackPanel>
+          <TextBlock x:Name="GeminiSetupHelpTextBlock" Text="{Binding GeminiSetupHelpText}" Foreground="Gray" TextWrapping="Wrap" />
         </StackPanel>
       </GroupBox>
 

@@ -113,7 +113,8 @@ public sealed class OverlaySettingsStore
             persisted.AiUsageGroupEnabled ?? defaults.EnabledGroups.Contains(MetricCategory.AiUsage),
             persisted.CodexAccountLimitsEnabled ?? defaults.EnabledMetrics.Contains(MetricId.CodexPrimaryRateLimit),
             persisted.ClaudeUsageEnabled ?? defaults.EnabledMetrics.Contains(MetricId.ClaudePrimaryRateLimit),
-            persisted.BatteryGroupEnabled ?? defaults.EnabledGroups.Contains(MetricCategory.Battery)) with
+            persisted.BatteryGroupEnabled ?? defaults.EnabledGroups.Contains(MetricCategory.Battery),
+            persisted.GeminiUsageEnabled ?? defaults.EnabledMetrics.Contains(MetricId.GeminiPrimaryRateLimit)) with
         {
             RefreshIntervalMs = OverlaySettings.NormalizeRefreshIntervalMs(persisted.RefreshIntervalMs ?? defaults.RefreshIntervalMs),
             Position = ToPosition(persisted, defaults.Position),
@@ -183,7 +184,8 @@ public sealed class OverlaySettingsStore
         FrameTimeEnabled = settings.EnabledMetrics.Contains(MetricId.FrameTime),
         RenderLatencyEnabled = settings.EnabledMetrics.Contains(MetricId.Latency),
         CodexAccountLimitsEnabled = settings.EnabledMetrics.Contains(MetricId.CodexPrimaryRateLimit),
-        ClaudeUsageEnabled = settings.EnabledMetrics.Contains(MetricId.ClaudePrimaryRateLimit)
+        ClaudeUsageEnabled = settings.EnabledMetrics.Contains(MetricId.ClaudePrimaryRateLimit),
+        GeminiUsageEnabled = settings.EnabledMetrics.Contains(MetricId.GeminiPrimaryRateLimit)
     };
 
     private static DeviceSelection ToSelection(string? deviceId) =>
@@ -279,6 +281,7 @@ public sealed class OverlaySettingsStore
         public bool? RenderLatencyEnabled { get; init; }
         public bool? CodexAccountLimitsEnabled { get; init; }
         public bool? ClaudeUsageEnabled { get; init; }
+        public bool? GeminiUsageEnabled { get; init; }
     }
 
 
